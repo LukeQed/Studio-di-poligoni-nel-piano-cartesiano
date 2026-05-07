@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Punti sul piano cartesiano: segmenti, perimetro e area</title>
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['\\(', '\\)'], ['$', '$']] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+  <style>
+    :root {
+      --bg: #f4fbff;
+      --card: #ffffff;
+      --ink: #162033;
+      --muted: #5e6b7a;
+      --primary: #0ea5e9;
+      --primary-dark: #0369a1;
+      --grid: #c7e8f7;
+      --axis: #1f2937;
+      --accent: #ef4444;
+      --soft: #e0f2fe;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, var(--bg), #ffffff);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    header {
+      padding: 28px 20px 16px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 3vw, 2.5rem);
+      color: var(--primary-dark);
+    }
+
+    header p {
+      margin: 0 auto;
+      max-width: 850px;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    main {
+      width: min(1200px, 96vw);
+      margin: 0 auto 40px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    section, .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    .controls {
+      padding: 18px;
+      position: sticky;
+      top: 12px;
+    }
+
+    .controls h2, .results h2, .canvas-panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.25rem;
+      color: var(--primary-dark);
+    }
+
+    label {
+      display: block;
+      margin: 10px 0 6px;
+      font-weight: 700;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--soft);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .point-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 12px;
+      background: #fbfdff;
+    }
+
+    .point-title {
+      font-weight: 800;
+      margin-bottom: 8px;
+      color: var(--primary-dark);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 12px;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 800;
+      font-size: 1rem;
+      color: white;
+      background: var(--primary);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .secondary {
+      background: #64748b;
+    }
+
+    .secondary:hover {
+      background: #475569;
+    }
+
+    .right-column {
+      display: grid;
+      gap: 18px;
+    }
+
+    .canvas-panel, .results {
+      padding: 18px;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: white;
+      padding: 8px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      margin: 0 auto;
+      background: white;
+    }
+
+    .formula-box {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border-left: 5px solid var(--primary);
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+
+    .segment-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 12px 0;
+      background: #ffffff;
+    }
+
+    .segment-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      color: var(--primary-dark);
+    }
+
+    .warning {
+      color: #991b1b;
+      background: #fee2e2;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 12px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+
+    .summary-item {
+      background: var(--soft);
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid #bae6fd;
+    }
+
+    .summary-item strong {
+      display: block;
+      color: var(--primary-dark);
+      margin-bottom: 5px;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+
+      .controls {
+        position: static;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Punti, segmenti e poligoni sul piano cartesiano</h1>
+    <p>
+      Inserisci il numero di punti e le loro coordinate. Il programma disegna il piano cartesiano, unisce i punti nell'ordine indicato, mostra il calcolo analitico delle lunghezze e, se i punti sono almeno 3, calcola anche perimetro e area del poligono.
+    </p>
+  </header>
+
+  <main>
+    <section class="controls">
+      <h2>1. Inserimento punti</h2>
+
+      <label for="numPoints">Numero di punti</label>
+      <input id="numPoints" type="number" min="1" max="20" value="4" />
+      <button id="createInputsBtn">Crea campi coordinate</button>
+
+      <div id="pointsContainer"></div>
+
+      <button id="calculateBtn">Disegna e calcola</button>
+      <button id="exampleBtn" class="secondary">Carica esempio</button>
+
+      <div id="inputMessage"></div>
+    </section>
+
+    <div class="right-column">
+      <section class="canvas-panel">
+        <h2>2. Disegno sul piano cartesiano</h2>
+        <div class="canvas-wrap">
+          <canvas id="cartesianCanvas" width="760" height="560"></canvas>
+        </div>
+      </section>
+
+      <section class="results">
+        <h2>3. Formule e calcoli</h2>
+        <div class="formula-box">
+          <p><strong>Segmento obliquo</strong></p>
+          <p>\[AB = \sqrt{(x_A - x_B)^2 + (y_A - y_B)^2}\]</p>
+          <p><strong>Segmento verticale</strong></p>
+          <p>\[AB = |y_B - y_A|\]</p>
+          <p><strong>Segmento orizzontale</strong></p>
+          <p>\[AB = |x_B - x_A|\]</p>
+        </div>
+        <div id="results"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const numPointsInput = document.getElementById('numPoints');
+    const createInputsBtn = document.getElementById('createInputsBtn');
+    const calculateBtn = document.getElementById('calculateBtn');
+    const exampleBtn = document.getElementById('exampleBtn');
+    const pointsContainer = document.getElementById('pointsContainer');
+    const inputMessage = document.getElementById('inputMessage');
+    const results = document.getElementById('results');
+    const canvas = document.getElementById('cartesianCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const canvasSettings = {
+      padding: 52,
+      arrowSize: 9,
+      pointRadius: 5
+    };
+
+    function formatNumber(value) {
+      if (Math.abs(value) < 1e-10) return '0';
+      const rounded = Math.round(value * 1000) / 1000;
+      return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+    }
+
+    function latexNumber(value) {
+      return formatNumber(value).replace('-', '-');
+    }
+
+    function createPointInputs(points = null) {
+      const n = Number(numPointsInput.value);
+      pointsContainer.innerHTML = '';
+      inputMessage.innerHTML = '';
+
+      if (!Number.isInteger(n) || n < 1 || n > 20) {
+        inputMessage.innerHTML = '<div class="warning">Inserisci un numero intero di punti compreso tra 1 e 20.</div>';
+        return;
+      }
+
+      for (let i = 0; i < n; i++) {
+        const p = points && points[i] ? points[i] : { x: i, y: i % 2 === 0 ? 2 : -1 };
+        const card = document.createElement('div');
+        card.className = 'point-card';
+        card.innerHTML = `
+          <div class="point-title">Punto ${String.fromCharCode(65 + i)}</div>
+          <div class="row">
+            <div>
+              <label for="x${i}">x</label>
+              <input id="x${i}" class="x-input" type="number" step="any" value="${p.x}">
+            </div>
+            <div>
+              <label for="y${i}">y</label>
+              <input id="y${i}" class="y-input" type="number" step="any" value="${p.y}">
+            </div>
+          </div>
+        `;
+        pointsContainer.appendChild(card);
+      }
+    }
+
+    function getPoints() {
+      const n = Number(numPointsInput.value);
+      const points = [];
+
+      for (let i = 0; i < n; i++) {
+        const xInput = document.getElementById(`x${i}`);
+        const yInput = document.getElementById(`y${i}`);
+
+        if (!xInput || !yInput) {
+          throw new Error('Prima crea i campi coordinate.');
+        }
+
+        const x = Number(xInput.value);
+        const y = Number(yInput.value);
+
+        if (!Number.isFinite(x) || !Number.isFinite(y)) {
+          throw new Error(`Le coordinate del punto ${String.fromCharCode(65 + i)} non sono valide.`);
+        }
+
+        points.push({ x, y, label: String.fromCharCode(65 + i) });
+      }
+
+      return points;
+    }
+
+    function distance(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function segmentType(a, b) {
+      if (a.y === b.y) return 'orizzontale';
+      if (a.x === b.x) return 'verticale';
+      return 'obliquo';
+    }
+
+    function segmentLatex(a, b) {
+      const type = segmentType(a, b);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dxAbs = Math.abs(dx);
+      const dyAbs = Math.abs(dy);
+      const length = distance(a, b);
+      const label = `${a.label}${b.label}`;
+
+      if (type === 'orizzontale') {
+        return `\\[${label} = |x_B - x_A| = |${latexNumber(b.x)} - (${latexNumber(a.x)})| = |${latexNumber(dx)}| = ${latexNumber(dxAbs)}\\]`;
+      }
+
+      if (type === 'verticale') {
+        return `\\[${label} = |y_B - y_A| = |${latexNumber(b.y)} - (${latexNumber(a.y)})| = |${latexNumber(dy)}| = ${latexNumber(dyAbs)}\\]`;
+      }
+
+      const squareSum = dx * dx + dy * dy;
+      return `\\[${label} = \\sqrt{(x_B - x_A)^2 + (y_B - y_A)^2} = \\sqrt{(${latexNumber(dx)})^2 + (${latexNumber(dy)})^2} = \\sqrt{${latexNumber(squareSum)}} \\approx ${latexNumber(length)}\\]`;
+    }
+
+    function polygonPerimeter(points) {
+      let p = 0;
+      for (let i = 0; i < points.length; i++) {
+        const a = points[i];
+        const b = points[(i + 1) % points.length];
+        p += distance(a, b);
+      }
+      return p;
+    }
+
+    function polygonArea(points) {
+      let sum1 = 0;
+      let sum2 = 0;
+
+      for (let i = 0; i < points.length; i++) {
+        const current = points[i];
+        const next = points[(i + 1) % points.length];
+        sum1 += current.x * next.y;
+        sum2 += current.y * next.x;
+      }
+
+      return {
+        sum1,
+        sum2,
+        area: Math.abs(sum1 - sum2) / 2
+      };
+    }
+
+    function getBounds(points) {
+      const xs = points.map(p => p.x);
+      const ys = points.map(p => p.y);
+      let minX = Math.min(...xs, 0);
+      let maxX = Math.max(...xs, 0);
+      let minY = Math.min(...ys, 0);
+      let maxY = Math.max(...ys, 0);
+
+      const xRange = Math.max(1, maxX - minX);
+      const yRange = Math.max(1, maxY - minY);
+      const marginX = Math.max(2, Math.ceil(xRange * 0.2));
+      const marginY = Math.max(2, Math.ceil(yRange * 0.2));
+
+      minX = Math.floor(minX - marginX);
+      maxX = Math.ceil(maxX + marginX);
+      minY = Math.floor(minY - marginY);
+      maxY = Math.ceil(maxY + marginY);
+
+      return { minX, maxX, minY, maxY };
+    }
+
+    function makeTransform(bounds) {
+      const { padding } = canvasSettings;
+      const width = canvas.width - 2 * padding;
+      const height = canvas.height - 2 * padding;
+      const xUnits = bounds.maxX - bounds.minX;
+      const yUnits = bounds.maxY - bounds.minY;
+      const scale = Math.min(width / xUnits, height / yUnits);
+
+      const graphWidth = xUnits * scale;
+      const graphHeight = yUnits * scale;
+      const offsetX = (canvas.width - graphWidth) / 2;
+      const offsetY = (canvas.height - graphHeight) / 2;
+
+      return {
+        toCanvasX: x => offsetX + (x - bounds.minX) * scale,
+        toCanvasY: y => offsetY + (bounds.maxY - y) * scale,
+        scale,
+        offsetX,
+        offsetY,
+        graphWidth,
+        graphHeight
+      };
+    }
+
+    function drawArrow(fromX, fromY, toX, toY) {
+      const size = canvasSettings.arrowSize;
+      const angle = Math.atan2(toY - fromY, toX - fromX);
+
+      ctx.beginPath();
+      ctx.moveTo(toX, toY);
+      ctx.lineTo(toX - size * Math.cos(angle - Math.PI / 6), toY - size * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(toX - size * Math.cos(angle + Math.PI / 6), toY - size * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawCartesianPlane(points) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const bounds = getBounds(points.length ? points : [{ x: 0, y: 0 }]);
+      const tr = makeTransform(bounds);
+
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--grid').trim();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '12px Arial';
+
+      for (let x = bounds.minX; x <= bounds.maxX; x++) {
+        const cx = tr.toCanvasX(x);
+        ctx.beginPath();
+        ctx.moveTo(cx, tr.toCanvasY(bounds.minY));
+        ctx.lineTo(cx, tr.toCanvasY(bounds.maxY));
+        ctx.stroke();
+
+        if (x !== 0) {
+          ctx.fillText(String(x), cx - 4, tr.toCanvasY(0) + 18);
+        }
+      }
+
+      for (let y = bounds.minY; y <= bounds.maxY; y++) {
+        const cy = tr.toCanvasY(y);
+        ctx.beginPath();
+        ctx.moveTo(tr.toCanvasX(bounds.minX), cy);
+        ctx.lineTo(tr.toCanvasX(bounds.maxX), cy);
+        ctx.stroke();
+
+        if (y !== 0) {
+          ctx.fillText(String(y), tr.toCanvasX(0) + 8, cy + 4);
+        }
+      }
+
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--axis').trim();
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--axis').trim();
+      ctx.lineWidth = 2;
+
+      const xAxisY = tr.toCanvasY(0);
+      const yAxisX = tr.toCanvasX(0);
+
+      ctx.beginPath();
+      ctx.moveTo(tr.toCanvasX(bounds.minX), xAxisY);
+      ctx.lineTo(tr.toCanvasX(bounds.maxX), xAxisY);
+      ctx.stroke();
+      drawArrow(tr.toCanvasX(bounds.maxX) - 20, xAxisY, tr.toCanvasX(bounds.maxX), xAxisY);
+      ctx.fillText('x', tr.toCanvasX(bounds.maxX) - 12, xAxisY - 10);
+
+      ctx.beginPath();
+      ctx.moveTo(yAxisX, tr.toCanvasY(bounds.minY));
+      ctx.lineTo(yAxisX, tr.toCanvasY(bounds.maxY));
+      ctx.stroke();
+      drawArrow(yAxisX, tr.toCanvasY(bounds.maxY) + 20, yAxisX, tr.toCanvasY(bounds.maxY));
+      ctx.fillText('y', yAxisX + 10, tr.toCanvasY(bounds.maxY) + 12);
+
+      ctx.fillText('0', yAxisX + 6, xAxisY + 16);
+
+      if (points.length >= 2) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(tr.toCanvasX(points[0].x), tr.toCanvasY(points[0].y));
+
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(tr.toCanvasX(points[i].x), tr.toCanvasY(points[i].y));
+        }
+
+        if (points.length >= 3) {
+          ctx.closePath();
+          ctx.globalAlpha = 0.15;
+          ctx.fillStyle = '#0ea5e9';
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.stroke();
+      }
+
+      points.forEach((p, i) => {
+        const cx = tr.toCanvasX(p.x);
+        const cy = tr.toCanvasY(p.y);
+
+        ctx.beginPath();
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        ctx.arc(cx, cy, canvasSettings.pointRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText(`${p.label}(${formatNumber(p.x)}, ${formatNumber(p.y)})`, cx + 8, cy - 8);
+      });
+
+      ctx.restore();
+    }
+
+    function buildSegmentCards(points) {
+      if (points.length < 2) {
+        return '<p>Inserisci almeno 2 punti per ottenere segmenti.</p>';
+      }
+
+      let html = '<h3>Lunghezze dei segmenti consecutivi</h3>';
+
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i];
+        const b = points[i + 1];
+        const type = segmentType(a, b);
+        const length = distance(a, b);
+
+        html += `
+          <div class="segment-card">
+            <h3>${a.label}${b.label}: segmento ${type}</h3>
+            <p>Punti: ${a.label}(${formatNumber(a.x)}, ${formatNumber(a.y)}) e ${b.label}(${formatNumber(b.x)}, ${formatNumber(b.y)})</p>
+            ${segmentLatex(a, b)}
+            <p><strong>Lunghezza:</strong> ${formatNumber(length)}</p>
+          </div>
+        `;
+      }
+
+      return html;
+    }
+
+    function buildPolygonSection(points) {
+      if (points.length < 3) {
+        return '<p>Con meno di 3 punti non si forma un poligono.</p>';
+      }
+
+      const perimeter = polygonPerimeter(points);
+      const areaData = polygonArea(points);
+      const closing = segmentLatex(points[points.length - 1], points[0]);
+
+      let perimeterTerms = [];
+      for (let i = 0; i < points.length; i++) {
+        const a = points[i];
+        const b = points[(i + 1) % points.length];
+        perimeterTerms.push(`${a.label}${b.label}`);
+      }
+
+      const firstDiagonal = points.map((p, i) => `${latexNumber(p.x)}\\cdot ${latexNumber(points[(i + 1) % points.length].y)}`).join(' + ');
+      const secondDiagonal = points.map((p, i) => `${latexNumber(p.y)}\\cdot ${latexNumber(points[(i + 1) % points.length].x)}`).join(' + ');
+
+      return `
+        <h3>Poligono ottenuto chiudendo l'ultima linea con il primo punto</h3>
+        <div class="summary">
+          <div class="summary-item">
+            <strong>Perimetro</strong>
+            ${formatNumber(perimeter)}
+          </div>
+          <div class="summary-item">
+            <strong>Area</strong>
+            ${formatNumber(areaData.area)}
+          </div>
+        </div>
+
+        <div class="segment-card">
+          <h3>Segmento di chiusura ${points[points.length - 1].label}${points[0].label}</h3>
+          ${closing}
+        </div>
+
+        <div class="formula-box">
+          <p><strong>Perimetro del poligono</strong></p>
+          <p>\\[P = ${perimeterTerms.join(' + ')} = ${latexNumber(perimeter)}\\]</p>
+        </div>
+
+        <div class="formula-box">
+          <p><strong>Area con la formula di Gauss, detta anche formula del laccio</strong></p>
+          <p>\\[A = \\frac{1}{2}\left|\sum_{i=1}^{n} x_i y_{i+1} - \sum_{i=1}^{n} y_i x_{i+1}\right|\\]</p>
+          <p>\\[A = \\frac{1}{2}\left|(${firstDiagonal}) - (${secondDiagonal})\right|\\]</p>
+          <p>\\[A = \\frac{1}{2}\left|${latexNumber(areaData.sum1)} - (${latexNumber(areaData.sum2)})\right| = ${latexNumber(areaData.area)}\\]</p>
+        </div>
+      `;
+    }
+
+    function calculate() {
+      try {
+        inputMessage.innerHTML = '';
+        const points = getPoints();
+        drawCartesianPlane(points);
+
+        results.innerHTML = `
+          ${buildSegmentCards(points)}
+          ${buildPolygonSection(points)}
+        `;
+
+        if (window.MathJax && window.MathJax.typesetPromise) {
+          window.MathJax.typesetPromise([results]);
+        }
+      } catch (error) {
+        inputMessage.innerHTML = `<div class="warning">${error.message}</div>`;
+      }
+    }
+
+    function loadExample() {
+      const examplePoints = [
+        { x: -3, y: 3 },
+        { x: 3, y: 0 },
+        { x: 8, y: -2 },
+        { x: -1, y: -2 }
+      ];
+      numPointsInput.value = examplePoints.length;
+      createPointInputs(examplePoints);
+      calculate();
+    }
+
+    createInputsBtn.addEventListener('click', () => createPointInputs());
+    calculateBtn.addEventListener('click', calculate);
+    exampleBtn.addEventListener('click', loadExample);
+
+    createPointInputs();
+    drawCartesianPlane([]);
+  </script>
+</body>
+</html>
